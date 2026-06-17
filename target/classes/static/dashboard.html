@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天择新财经跨专业综合实训平台 - 控制台</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+    <div class="layout-wrapper">
+        <!-- 侧边导航栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">天择新财经实训平台</div>
+            
+            <div class="user-profile">
+                <div class="user-name" id="profileName">加载中...</div>
+                <div class="user-role-badge" id="profileRole">学生端</div>
+            </div>
+
+            <!-- 动态菜单 -->
+            <ul class="sidebar-menu" id="sidebarMenu">
+                <!-- 菜单项由 JS 根据登录角色注入 -->
+            </ul>
+
+            <button onclick="handleLogout()" class="btn btn-danger logout-btn">退出系统</button>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <header class="header">
+                <div class="header-title" id="headerTitle">工作台主页</div>
+                <div class="header-project-info" id="headerProjectName" style="color: var(--accent-color); font-weight: 500;"></div>
+            </header>
+
+            <div class="content-body">
+                <!-- 1. 学生 - 主页 -->
+                <section id="view-student-home" class="view-section">
+                    <div class="card">
+                        <div class="card-title">当前实训项目</div>
+                        <div id="student-project-details">
+                            <p style="color: var(--text-secondary);">正在加载项目绑定信息，请稍候...</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. 学生 - 账务协同操作区 -->
+                <section id="view-student-voucher" class="view-section">
+                    <div class="split-container">
+                        <!-- 左栏：任务进度与凭证表单 -->
+                        <div>
+                            <div class="card">
+                                <div class="card-title">实训步骤节点流转</div>
+                                <div class="flow-steps">
+                                    <div class="flow-step-node" id="step-node-1">
+                                        <div class="flow-step-dot">1</div>
+                                        <div class="flow-step-label">会计编制凭证</div>
+                                    </div>
+                                    <div class="flow-step-node" id="step-node-2">
+                                        <div class="flow-step-dot">2</div>
+                                        <div class="flow-step-label">出纳收付确认</div>
+                                    </div>
+                                    <div class="flow-step-node" id="step-node-3">
+                                        <div class="flow-step-dot">3</div>
+                                        <div class="flow-step-label">主管审核记账</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card" id="voucher-editor-card">
+                                <div class="card-title" style="display: flex; justify-content: space-between; align-items: center;">
+                                    <div>
+                                        <span id="voucher-title">记账凭证填制</span>
+                                        <span id="voucher-status-text" class="status-badge status-not_started">草稿</span>
+                                    </div>
+                                    <button onclick="openSubjectDictionaryModal()" class="btn" style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">查看科目字典</button>
+                                </div>
+
+                                <div class="form-group" style="margin-bottom: 1rem;">
+                                    <label>业务摘要</label>
+                                    <input type="text" id="voucher-summary" class="form-input" placeholder="请输入凭证摘要" />
+                                </div>
+
+                                <table class="voucher-form-table" id="voucher-entries-table">
+                                    <thead>
+                                        <tr>
+                                            <th>会计科目</th>
+                                            <th style="width: 140px;">方向</th>
+                                            <th style="width: 200px;">发生额 (元)</th>
+                                            <th style="width: 80px; text-align: center;">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="voucher-entries-body">
+                                        <!-- 分录行 -->
+                                    </tbody>
+                                </table>
+
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <div>
+                                        <button onclick="addVoucherEntryRow()" class="btn" id="btn-add-entry">添加分录</button>
+                                        <span id="voucher-balance-alert" style="color: var(--danger-color); margin-left: 1rem; font-size: 0.85rem; display: none;">借贷金额不相等</span>
+                                    </div>
+                                    <div id="voucher-actions">
+                                        <button onclick="submitStudentVoucher()" class="btn btn-primary" id="btn-submit-voucher">提交审批</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 右栏：待办业务任务列表 -->
+                        <div>
+                            <div class="card">
+                                <div class="card-title">任务单据列表</div>
+                                <div id="student-task-list">
+                                    <!-- 任务项 -->
+                                </div>
+                            </div>
+
+                            <!-- 协同沟通与审计日志 -->
+                            <div class="card collaboration-card" style="margin-top: 1.5rem;">
+                                <div class="collab-tabs" style="display: flex; gap: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem; margin-bottom: 0.8rem;">
+                                    <button onclick="switchCollabTab('CHAT')" class="btn collab-tab-btn active" id="tab-btn-chat" style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">协同讨论区</button>
+                                    <button onclick="switchCollabTab('LOG')" class="btn collab-tab-btn" id="tab-btn-log" style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">实时日志流</button>
+                                </div>
+                                
+                                <!-- 讨论聊天区 -->
+                                <div id="collab-chat-section">
+                                    <div id="chat-messages-container" style="height: 180px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.05); border-radius: 4px; padding: 0.5rem; margin-bottom: 0.8rem; background: rgba(0,0,0,0.15); font-size: 0.85rem;">
+                                        <!-- 聊天内容 -->
+                                    </div>
+                                    <div style="display: flex; gap: 0.5rem;">
+                                        <input type="text" id="chat-input" class="form-input" placeholder="输入消息按回车发送..." style="flex: 1; font-size: 0.85rem;" onkeydown="if(event.key==='Enter') sendCollabMessage()" />
+                                        <button onclick="sendCollabMessage()" class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;">发送</button>
+                                    </div>
+                                </div>
+
+                                <!-- 审计日志时间轴 -->
+                                <div id="collab-log-section" style="display: none;">
+                                    <div id="log-timeline-container" style="height: 228px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.05); border-radius: 4px; padding: 0.5rem; background: rgba(0,0,0,0.15); font-size: 0.8rem; line-height: 1.6;">
+                                        <!-- 日志流 -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. 学生 - 财务报表中心 -->
+                <section id="view-student-reports" class="view-section">
+                    <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+                        <button onclick="switchReportType('BALANCE_SHEET')" class="btn btn-primary" id="btn-show-bs">资产负债表</button>
+                        <button onclick="switchReportType('INCOME_STATEMENT')" class="btn" id="btn-show-is">利润表</button>
+                        <button onclick="exportCurrentReport()" class="btn">导出当前报表</button>
+                    </div>
+
+                    <!-- 报表分析图表 -->
+                    <div class="card analytics-card" style="margin-bottom: 1.5rem;">
+                        <div class="card-title">天择新财经 - 财务动态分析可视化</div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center; padding: 1rem 0;">
+                            <!-- 左侧：资产结构环形图 -->
+                            <div style="text-align: center;">
+                                <h4 style="margin-bottom: 1rem; font-size: 0.95rem; color: var(--text-secondary);">企业资产负债权益占比结构</h4>
+                                <div id="asset-structure-chart-container" style="display: flex; justify-content: center; align-items: center;">
+                                    <!-- SVG 注入 -->
+                                </div>
+                            </div>
+                            
+                            <!-- 右侧：收支对比柱状图 -->
+                            <div style="text-align: center;">
+                                <h4 style="margin-bottom: 1rem; font-size: 0.95rem; color: var(--text-secondary);">本期收支利润对比 (元)</h4>
+                                <div id="profit-compare-chart-container" style="display: flex; justify-content: center; align-items: center;">
+                                    <!-- SVG 注入 -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 资产负债表 -->
+                    <div class="card" id="report-balance-sheet-container">
+                        <div class="card-title" style="justify-content: center; font-size: 1.4rem;" id="bs-title">资产负债表</div>
+                        <div style="display: flex; justify-content: space-between; color: var(--text-secondary); margin-bottom: 0.5rem; font-size: 0.85rem;">
+                            <span>编制单位：<span id="bs-company">天择商贸有限公司</span></span>
+                            <span>时间：<span id="bs-date">2026-06-10</span></span>
+                            <span>单位：元</span>
+                        </div>
+                        <table class="statement-table">
+                            <thead>
+                                <tr>
+                                    <th>资产项目</th>
+                                    <th>期末余额</th>
+                                    <th>负债及权益项目</th>
+                                    <th>期末余额</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bs-table-body">
+                                <!-- 动态注入数据 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 利润表 -->
+                    <div class="card" id="report-income-statement-container" style="display: none;">
+                        <div class="card-title" style="justify-content: center; font-size: 1.4rem;" id="is-title">利润表</div>
+                        <div style="display: flex; justify-content: space-between; color: var(--text-secondary); margin-bottom: 0.5rem; font-size: 0.85rem;">
+                            <span>编制单位：<span id="is-company">天择商贸有限公司</span></span>
+                            <span>时间：<span id="is-date">2026-06-10</span></span>
+                            <span>单位：元</span>
+                        </div>
+                        <table class="statement-table">
+                            <thead>
+                                <tr>
+                                    <th>项目名称</th>
+                                    <th style="width: 250px;">本期金额</th>
+                                </tr>
+                            </thead>
+                            <tbody id="is-table-body">
+                                <!-- 动态注入数据 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- 4. 学生 - 智能学习推荐 -->
+                <section id="view-student-recommend" class="view-section">
+                    <div class="card">
+                        <div class="card-title">天择智能推荐学习路径</div>
+                        <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.9rem;">
+                            根据您在实训期间的历史分录准确率、科目匹配度及财务流转时效，系统由“天择智能算法”为您定制了如下专项练习，帮助您巩固财经技能：
+                        </p>
+                        <div id="recommendations-box">
+                            <!-- 推荐卡片列表 -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. 教师 - 班级项目管理 -->
+                <section id="view-teacher-projects" class="view-section">
+                    <div class="split-container">
+                        <!-- 左栏：项目列表 -->
+                        <div>
+                            <div class="card">
+                                <div class="card-title">实训班级与项目</div>
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>项目名称</th>
+                                            <th>状态</th>
+                                            <th>创建时间</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="teacher-projects-body">
+                                        <!-- 项目数据 -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 右栏：创建项目 -->
+                        <div>
+                            <div class="card">
+                                <div class="card-title">新建实训班级</div>
+                                <form id="createProjectForm" onsubmit="handleCreateProject(event)">
+                                    <div class="form-group">
+                                        <label for="new-project-name">实训班级/项目名称</label>
+                                        <input type="text" id="new-project-name" class="form-input" required placeholder="如：会计2401班财务演练" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="new-project-desc">项目背景说明</label>
+                                        <textarea id="new-project-desc" class="textarea-input" placeholder="请输入对该实训班级的说明"></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary" style="width: 100%;">确认创建</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. 教师 - 岗位角色分配 -->
+                <section id="view-teacher-members" class="view-section">
+                    <div class="card">
+                        <div class="card-title">
+                            <span>跨专业角色岗位分配</span>
+                            <select id="teacher-project-selector" class="voucher-select" style="width: 250px;" onchange="loadProjectMembersPanel(this.value)">
+                                <!-- 班级选择 -->
+                            </select>
+                        </div>
+                        
+                        <div class="teacher-grid">
+                            <!-- 左侧学生列表 -->
+                            <div class="student-list-box" id="teacher-student-list">
+                                <!-- 学生选择行 -->
+                            </div>
+
+                            <!-- 右侧分配表单 -->
+                            <div class="card" style="margin-bottom: 0;" id="member-assignment-box">
+                                <h3 style="margin-bottom: 1rem; font-size: 1rem;" id="assign-target-student">请选择左侧学生进行岗位分派</h3>
+                                <div class="form-group">
+                                    <label>指派实训岗位</label>
+                                    <select id="assign-role-selector" class="voucher-select">
+                                        <option value="ACCOUNTANT">会计（负责账务凭证录入）</option>
+                                        <option value="CASHIER">出纳（负责资金支付及收款）</option>
+                                        <option value="MANAGER">财务主管（负责最终凭证记账与审核）</option>
+                                    </select>
+                                </div>
+                                <button onclick="submitRoleAssignment()" class="btn btn-primary" id="btn-submit-assign" disabled>指派岗位</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. 教师 - 凭证评定与打分 -->
+                <section id="view-teacher-scoring" class="view-section">
+                    <div class="card">
+                        <div class="card-title">
+                            <span>凭证考评与人工评分</span>
+                            <select id="scoring-project-selector" class="voucher-select" style="width: 250px;" onchange="loadScoringPanel(this.value)">
+                                <!-- 班级选择 -->
+                            </select>
+                        </div>
+
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>凭证字号</th>
+                                    <th>摘要</th>
+                                    <th>编制人(会计)</th>
+                                    <th>系统评定分</th>
+                                    <th>教师终评分</th>
+                                    <th>批注状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="teacher-scoring-body">
+                                <!-- 待打分或已打分凭证 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- 人工评分浮动弹出框/模态框 -->
+                    <div id="teacher-score-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 100; justify-content: center; align-items: center;">
+                        <div class="card" style="width: 90%; max-width: 500px; background: var(--bg-secondary);">
+                            <div class="card-title">录入考核得分</div>
+                            <div class="form-group">
+                                <label for="manual-score">教师打分 (满分100)</label>
+                                <input type="number" id="manual-score" class="form-input" min="0" max="100" step="1" required />
+                            </div>
+                            <div class="form-group">
+                                <label for="manual-feedback">考评批语</label>
+                                <textarea id="manual-feedback" class="textarea-input" placeholder="可在此录入分录修改意见或点评意见"></textarea>
+                            </div>
+                            <div style="display: flex; justify-content: flex-end; gap: 0.8rem; margin-top: 1.5rem;">
+                                <button onclick="closeScoreModal()" class="btn">取消</button>
+                                <button onclick="submitManualScore()" class="btn btn-primary">确认保存</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 8. 教师 - 业务任务发布 -->
+                <section id="view-teacher-tasks" class="view-section">
+                    <div class="card">
+                        <div class="card-title">
+                            <span>自定义业务任务发布</span>
+                            <select id="tasks-project-selector" class="voucher-select" style="width: 250px;" onchange="loadTasksPanel(this.value)">
+                                <!-- 班级选择 -->
+                            </select>
+                        </div>
+                        
+                        <div class="split-container" style="grid-template-columns: 1.2fr 0.8fr;">
+                            <!-- 左侧任务列表 -->
+                            <div>
+                                <div class="card" style="margin-bottom: 0;">
+                                    <div class="card-title">当前业务任务链</div>
+                                    <table class="data-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 60px;">序号</th>
+                                                <th>任务名称与单据</th>
+                                                <th style="width: 100px;">指派岗位</th>
+                                                <th style="width: 90px; text-align: center;">操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="teacher-tasks-body">
+                                            <!-- 任务列表 -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- 右侧添加任务表单 -->
+                            <div>
+                                <div class="card" style="margin-bottom: 0;">
+                                    <div class="card-title">发布新业务任务</div>
+                                    <form id="createTaskForm" onsubmit="handleCreateTask(event)">
+                                        <div class="form-group">
+                                            <label for="new-task-title">任务标题</label>
+                                            <input type="text" id="new-task-title" class="form-input" required placeholder="如：向银行借入短期借款" />
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="new-task-desc">业务说明 (原始凭证描述)</label>
+                                            <textarea id="new-task-desc" class="textarea-input" required placeholder="请详细输入业务凭证内容，指引学生处理..." style="height: 80px;"></textarea>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="new-task-role">第一步填制岗位</label>
+                                            <select id="new-task-role" class="voucher-select">
+                                                <option value="ACCOUNTANT">独立会计岗 (ACCOUNTANT)</option>
+                                                <option value="CASHIER">出纳结算岗 (CASHIER)</option>
+                                                <option value="MANAGER">财务主管岗 (MANAGER)</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="new-task-answer">标准分录答案 (JSON)</label>
+                                            <textarea id="new-task-answer" class="textarea-input" required style="height: 60px; font-family: monospace; font-size: 0.8rem; line-height: 1.3;" placeholder='[{"code":"1002","dir":"DEBIT","amt":50000.00},{"code":"4001","dir":"CREDIT","amt":50000.00}]'></textarea>
+                                            <small style="color: var(--text-muted); font-size: 0.75rem;">格式: [{"code":"科目编码","dir":"DEBIT/CREDIT","amt":金额}]</small>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="new-task-sort">排序序号</label>
+                                            <input type="number" id="new-task-sort" class="form-input" value="4" />
+                                        </div>
+                                        <button type="submit" class="btn btn-primary" style="width: 100%;">发布到该实训项目</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- 会计科目字典弹窗 -->
+    <div id="subject-dictionary-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 101; justify-content: center; align-items: center;">
+        <div class="card" style="width: 90%; max-width: 650px; background: var(--bg-secondary); max-height: 80vh; display: flex; flex-direction: column;">
+            <div class="card-title" style="margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+                <span>企业统一会计科目字典</span>
+                <input type="text" id="dict-search-input" class="form-input" placeholder="输入名称或代码检索..." style="width: 220px; padding: 0.3rem 0.8rem; font-size: 0.85rem;" oninput="filterSubjectDictionary(this.value)" />
+            </div>
+            <div style="overflow-y: auto; flex: 1; margin: 1rem 0; padding-right: 0.5rem;">
+                <table class="data-table" style="font-size: 0.85rem;">
+                    <thead>
+                         <tr>
+                             <th style="width: 80px;">科目代码</th>
+                             <th style="width: 120px;">科目名称</th>
+                             <th style="width: 80px;">类型</th>
+                             <th>余额方向与核算说明</th>
+                         </tr>
+                    </thead>
+                    <tbody id="subject-dict-table-body">
+                         <!-- 注入字典数据 -->
+                    </tbody>
+                </table>
+            </div>
+            <div style="display: flex; justify-content: flex-end; padding-top: 0.8rem; border-top: 1px solid rgba(255,255,255,0.05);">
+                <button onclick="closeSubjectDictionaryModal()" class="btn btn-primary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导入外部 JavaScript 控制逻辑 -->
+    <script src="js/app.js?v=1.1"></script>
+    <script src="js/student.js?v=1.1"></script>
+    <script src="js/teacher.js?v=1.1"></script>
+    <script>
+        // 检测登录状态
+        const user = JSON.parse(sessionStorage.getItem("user"));
+        if (!user) {
+            window.location.href = "index.html";
+        }
+
+        // 初始化侧边菜单与顶部信息
+        document.getElementById("profileName").innerText = user.realName;
+        document.getElementById("profileRole").innerText = user.userRole === "TEACHER" ? "教师端" : "学生端";
+
+        const sidebarMenu = document.getElementById("sidebarMenu");
+        if (user.userRole === "TEACHER") {
+            sidebarMenu.innerHTML = `
+                <li class="menu-item active" onclick="switchView('teacher-projects')">项目管理</li>
+                <li class="menu-item" onclick="switchView('teacher-members')">岗位分配</li>
+                <li class="menu-item" onclick="switchView('teacher-tasks')">任务发布</li>
+                <li class="menu-item" onclick="switchView('teacher-scoring')">凭证考评</li>
+            `;
+            // 教师默认展示项目管理
+            switchView('teacher-projects');
+        } else {
+            sidebarMenu.innerHTML = `
+                <li class="menu-item active" onclick="switchView('student-home')">我的实训</li>
+                <li class="menu-item" onclick="switchView('student-voucher')">账务协同</li>
+                <li class="menu-item" onclick="switchView('student-reports')">财务报表</li>
+                <li class="menu-item" onclick="switchView('student-recommend')">智能推荐</li>
+            `;
+            // 学生默认展示我的实训
+            switchView('student-home');
+        }
+
+        function switchView(viewId) {
+            // 更新导航菜单项的高亮状态
+            const menuItems = document.querySelectorAll(".menu-item");
+            menuItems.forEach(item => {
+                if (item.getAttribute("onclick").includes(viewId)) {
+                    item.classList.add("active");
+                } else {
+                    item.classList.remove("active");
+                }
+            });
+
+            // 切换对应视图容器的可见性
+            const views = document.querySelectorAll(".view-section");
+            views.forEach(view => {
+                if (view.id === "view-" + viewId) {
+                    view.classList.add("active");
+                } else {
+                    view.classList.remove("active");
+                }
+            });
+
+            // 更改 Header Title 名字
+            let title = "工作台主页";
+            if (viewId === "student-home") title = "实训项目概览";
+            else if (viewId === "student-voucher") title = "三岗协同账务操作";
+            else if (viewId === "student-reports") title = "企业动态报表";
+            else if (viewId === "student-recommend") title = "天择智能学习规划";
+            else if (viewId === "teacher-projects") title = "班级实训项目管理";
+            else if (viewId === "teacher-members") title = "学生实训岗位分派";
+            else if (viewId === "teacher-tasks") title = "实训业务任务配置";
+            else if (viewId === "teacher-scoring") title = "凭证考评与成绩评定";
+            
+            document.getElementById("headerTitle").innerText = title;
+
+            // 路由触发对应的初始化加载数据方法
+            if (user.userRole === "TEACHER") {
+                if (viewId === "teacher-projects") loadTeacherProjects();
+                else if (viewId === "teacher-members") loadTeacherMembersConfig();
+                else if (viewId === "teacher-tasks") loadTeacherTasksConfig();
+                else if (viewId === "teacher-scoring") loadTeacherScoringConfig();
+            } else {
+                if (viewId === "student-home") loadStudentProjectInfo();
+                else if (viewId === "student-voucher") loadStudentVoucherWorkspace();
+                else if (viewId === "student-reports") loadStudentReportWorkspace();
+                else if (viewId === "student-recommend") loadStudentRecommendations();
+            }
+        }
+
+        function handleLogout() {
+            sessionStorage.removeItem("user");
+            window.location.href = "index.html";
+        }
+    </script>
+</body>
+</html>

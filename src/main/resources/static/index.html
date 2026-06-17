@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天择新财经跨专业综合实训平台 - 登录</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <h1 class="login-title">天择新财经跨专业综合实训平台</h1>
+            <form id="loginForm" onsubmit="handleFormLogin(event)">
+                <div class="form-group">
+                    <label for="username">账号</label>
+                    <input type="text" id="username" class="form-input" autocomplete="username" required placeholder="请输入您的账号">
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" class="form-input" autocomplete="current-password" required placeholder="请输入您的密码">
+                </div>
+                <button type="submit" class="btn btn-primary login-btn">立即登录</button>
+            </form>
+            <div id="loginError" style="color: #ef4444; font-size: 0.85rem; margin-top: 1rem; display: none;"></div>
+        </div>
+    </div>
+    
+    <script src="js/app.js"></script>
+    <script>
+        function handleFormLogin(e) {
+            e.preventDefault();
+            const usernameInput = document.getElementById("username").value;
+            const passwordInput = document.getElementById("password").value;
+            const errorDiv = document.getElementById("loginError");
+            errorDiv.style.display = "none";
+
+            API.post("/auth/login", {
+                username: usernameInput,
+                password: passwordInput
+            })
+            .then(res => {
+                if (res.success && res.data) {
+                    sessionStorage.setItem("user", JSON.stringify(res.data));
+                    window.location.href = "dashboard.html?v=1.1";
+                } else {
+                    errorDiv.innerText = res.message || "登录失败";
+                    errorDiv.style.display = "block";
+                }
+            })
+            .catch(err => {
+                errorDiv.innerText = err.message || "连接服务器失败";
+                errorDiv.style.display = "block";
+            });
+        }
+
+        // 自动登录检测，已登录则直接跳转
+        const currentUser = sessionStorage.getItem("user");
+        if (currentUser) {
+            window.location.href = "dashboard.html?v=1.1";
+        }
+    </script>
+</body>
+</html>
